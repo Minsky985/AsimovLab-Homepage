@@ -1,0 +1,10 @@
+{
+  "title": "Minsky",
+  "tagline": "적게, 그러나 더 낫게.",
+  "about": "일과 관심사를 기록하는 개인 블로그입니다.",
+  "directories": [
+    { "id": "work", "name": "업무", "description": "일하며 배운 것" },
+    { "id": "invest", "name": "투자", "description": "시장과 종목에 대한 메모" },
+    { "id": "life", "name": "일상", "description": "생각과 기록" }
+  ]
+}
