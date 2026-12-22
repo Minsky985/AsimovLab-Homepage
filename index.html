@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기록 블로그</title>
+<style>
+/* Layout: 상단 장치 패널 + 좌측 카테고리 / 우측 작성·목록. 800px 이하는 1열 */
+:root{--bg:#e9e8e3;--panel:#f5f4f0;--ink:#1d1d1b;--mute:#66655f;--line:#c9c7bf;--accent:#e4570f;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--panel:#222220;--ink:#eceae3;--mute:#9d9b93;--line:#3c3b37;--accent:#ff6a1f;--on:#171716;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--panel:#222220;--ink:#eceae3;--mute:#9d9b93;--line:#3c3b37;--accent:#ff6a1f;--on:#171716;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Helvetica Neue",Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:1px solid var(--ink);padding-bottom:16px;margin-bottom:24px}
+h1{margin:0;font-size:30px;font-weight:500;letter-spacing:-.02em;line-height:1.2;display:flex;align-items:center;gap:12px}
+h1::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--accent);flex:none}
+.count{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.col{display:flex;flex-direction:column;gap:24px;min-width:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px;min-width:0}
+h2{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--mute)}
+form{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;min-width:0}
+label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,textarea,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:9px 11px}
+textarea{resize:vertical;min-height:140px}
+button{font:inherit;font-size:14px;min-height:42px;padding:8px 16px;border:1px solid var(--ink);border-radius:22px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--ink);color:var(--panel)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+button.primary:hover{filter:brightness(1.08)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.msg{font-size:13px;color:var(--accent);margin:0;min-height:1.2em}
+ul{list-style:none;margin:16px 0 0;padding:0}
+#cats li{display:flex;align-items:stretch;gap:6px;border-top:1px solid var(--line);padding:6px 0}
+#cats button{border-color:transparent;border-radius:3px}
+.pick{flex:1;min-width:0;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:normal;overflow-wrap:anywhere}
+.pick[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.del{flex:none;color:var(--mute)}
+article{border-top:1px solid var(--line);padding:18px 0}
+article:last-child{padding-bottom:0}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+h3{margin:6px 0;font-size:20px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+article p{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:65ch}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.empty{color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin:16px 0 0}
+@media (max-width:800px){
+ main{grid-template-columns:minmax(0,1fr)}
+ section{padding:16px}
+ #postForm .primary{width:100%}
+ h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>기록 블로그</h1><span class="count" id="total"></span></header>
+<p class="msg" id="storeMsg" role="alert"></p>
+<main>
+ <div class="col">
+  <section aria-labelledby="catH">
+   <h2 id="catH">카테고리</h2>
+   <form id="catForm" novalidate>
+    <div class="row"><input id="catName" maxlength="30" placeholder="새 카테고리" aria-label="새 카테고리 이름"><button type="submit">추가</button></div>
+    <p class="msg" id="catMsg" role="status"></p>
+   </form>
+   <ul id="cats"></ul>
+  </section>
+ </div>
+ <div class="col">
+  <section aria-labelledby="newH">
+   <h2 id="newH">새 글</h2>
+   <form id="postForm" novalidate>
+    <label for="postCat">카테고리<select id="postCat"></select></label>
+    <label for="postTitle">제목<input id="postTitle" maxlength="120"></label>
+    <label for="postBody">본문<textarea id="postBody"></textarea></label>
+    <p class="msg" id="postMsg" role="status"></p>
+    <div class="actions"><button type="submit" class="primary">글 등록</button></div>
+   </form>
+  </section>
+  <section aria-labelledby="listH">
+   <h2 id="listH">글 목록</h2>
+   <div id="posts"></div>
+  </section>
+ </div>
+</main>
+</div>
+<script>
+(() => {
+  const KEY = "rams-blog-v1";
+  const $ = id => document.getElementById(id);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  // 공백·제로폭 문자만 있는 입력은 빈 값으로 처리
+  const clean = v => v.replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim();
+  let filter = "all", armed = null, timer;
+
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && Array.isArray(d.cats) && Array.isArray(d.posts)) return d;
+    } catch (e) {}
+    return { cats: [{ id: "c1", name: "일상" }, { id: "c2", name: "업무" }], posts: [] };
+  }
+  let data = load();
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); $("storeMsg").textContent = ""; }
+    catch (e) { $("storeMsg").textContent = "저장 공간을 사용할 수 없어 새로고침하면 변경 내용이 사라집니다."; }
+  }
+
+  function el(tag, props, ...kids) {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...kids);
+    return n;
+  }
+
+  // 삭제는 3초 안에 두 번 눌러야 실행
+  function delButton(key, label, run) {
+    const b = el("button", { type: "button", className: "del", textContent: armed === key ? "삭제 확인" : "삭제" });
+    b.setAttribute("aria-label", label);
+    if (armed === key) b.setAttribute("aria-label", label + " 확인");
+    b.dataset.key = key;
+    b.onclick = () => {
+      clearTimeout(timer);
+      if (armed === key) { armed = null; run(); save(); }
+      else { armed = key; timer = setTimeout(() => { armed = null; render(); }, 3000); }
+      render();
+      const again = document.querySelector('[data-key="' + CSS.escape(key) + '"]');
+      if (again) again.focus();
+    };
+    return b;
+  }
+
+  function render() {
+    const names = new Map(data.cats.map(c => [c.id, c.name]));
+    if (filter !== "all" && !names.has(filter)) filter = "all";
+
+    const catItem = (id, name, n) => {
+      const pick = el("button", { type: "button", className: "pick" }, el("span", { textContent: name }), el("span", { textContent: n }));
+      pick.setAttribute("aria-pressed", filter === id);
+      pick.onclick = () => { filter = id; if (id !== "all") $("postCat").value = id; render(); };
+      return el("li", {}, pick);
+    };
+    const items = [catItem("all", "전체", data.posts.length)];
+    data.cats.forEach(c => {
+      const li = catItem(c.id, c.name, data.posts.filter(p => p.cat === c.id).length);
+      li.append(delButton("c:" + c.id, c.name + " 카테고리 삭제", () => {
+        data.cats = data.cats.filter(x => x.id !== c.id);
+        data.posts.forEach(p => { if (p.cat === c.id) p.cat = ""; }); // 글은 보존
+      }));
+      items.push(li);
+    });
+    $("cats").replaceChildren(...items);
+
+    const sel = $("postCat").value;
+    $("postCat").replaceChildren(el("option", { value: "", textContent: "미분류" }),
+      ...data.cats.map(c => el("option", { value: c.id, textContent: c.name })));
+    $("postCat").value = names.has(sel) ? sel : "";
+
+    const list = data.posts.filter(p => filter === "all" || p.cat === filter);
+    const nodes = list.map(p => el("article", {},
+      el("div", { className: "meta" },
+        el("span", { textContent: names.get(p.cat) || "미분류" }),
+        el("time", { dateTime: new Date(p.at).toISOString(), textContent: new Date(p.at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) })),
+      el("h3", { textContent: p.title }),
+      el("p", { textContent: p.body }),
+      el("div", { className: "actions" }, delButton("p:" + p.id, p.title + " 글 삭제", () => {
+        data.posts = data.posts.filter(x => x.id !== p.id);
+      }))));
+    $("posts").replaceChildren(...(nodes.length ? nodes : [el("p", { className: "empty", textContent: "아직 글이 없습니다. 제목과 본문을 입력하고 ‘글 등록’을 누르세요." })]));
+    $("total").textContent = "글 " + data.posts.length + "개";
+  }
+
+  $("catForm").onsubmit = e => {
+    e.preventDefault();
+    const name = clean($("catName").value);
+    if (!name) { $("catMsg").textContent = "카테고리 이름을 입력하세요."; $("catName").focus(); return; }
+    if (name === "전체" || name === "미분류" || data.cats.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+      $("catMsg").textContent = "이미 있는 이름입니다."; return;
+    }
+    data.cats.push({ id: uid(), name });
+    $("catName").value = ""; $("catMsg").textContent = "";
+    save(); render();
+  };
+
+  $("postForm").onsubmit = e => {
+    e.preventDefault();
+    const title = clean($("postTitle").value), body = clean($("postBody").value);
+    if (!title || !body) {
+      $("postMsg").textContent = !title ? "제목을 입력하세요." : "본문을 입력하세요.";
+      $(!title ? "postTitle" : "postBody").focus(); return;
+    }
+    data.posts.unshift({ id: uid(), cat: $("postCat").value, title, body, at: Date.now() });
+    $("postTitle").value = ""; $("postBody").value = ""; $("postMsg").textContent = "";
+    if (filter !== "all" && filter !== $("postCat").value) filter = "all";
+    save(); render();
+  };
+
+  // 다른 탭에서 변경된 내용 반영
+  addEventListener("storage", e => { if (e.key === KEY) { data = load(); render(); } });
+  render();
+})();
+</script>
+</body>
+</html>
